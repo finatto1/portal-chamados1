@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -10,7 +12,10 @@ class ChamadoSeeder extends Seeder
 {
     public function run(): void
     {
+        Schema::disableForeignKeyConstraints();
+        DB::table('chamado_historicos')->truncate();
         DB::table('chamados')->truncate();
+        Schema::enableForeignKeyConstraints();
 
         // nome, setor, telefone, local, tipo, descrição, urgência, status, dias atrás
         $chamados = [
@@ -40,8 +45,19 @@ class ChamadoSeeder extends Seeder
             ['Paulo Roberto Machado', 'Meio Ambiente', 'Ramal 4020', 'Sala 6', 'impressora', 'Atolamento de papel frequente na impressora do setor.', 'baixa', 'resolvido', 14],
         ];
 
+        $ti = User::where('email', 'ti@prefeitura.local')->value('id');
+
+        $analise = 'Chamado recebido. Um técnico da TI está analisando o problema.';
+        $solucoes = [
+            'computador' => 'Equipamento verificado pelo técnico e problema corrigido no local.',
+            'impressora' => 'Impressora ajustada e testada com o servidor. Funcionando normalmente.',
+            'internet'   => 'Conexão restabelecida após ajuste na rede do setor.',
+            'sistema'    => 'Problema no sistema corrigido e acesso normalizado.',
+            'email'      => 'Caixa de e-mail ajustada e funcionando normalmente.',
+            'outros'     => 'Solicitação atendida pela equipe de TI.',
+        ];
+
         $protocolos = [];
-        $linhas = [];
 
         foreach ($chamados as $i => $c) {
             [$nome, $setor, $telefone, $local, $tipo, $descricao, $urgencia, $status, $dias] = $c;
@@ -56,7 +72,7 @@ class ChamadoSeeder extends Seeder
                 ? $criado
                 : $criado->copy()->addHours(2 + ($i % 5));
 
-            $linhas[] = [
+            $id = DB::table('chamados')->insertGetId([
                 'protocolo'  => $protocolo,
                 'nome'       => $nome,
                 'setor'      => $setor,
@@ -68,9 +84,32 @@ class ChamadoSeeder extends Seeder
                 'status'     => $status,
                 'created_at' => $criado,
                 'updated_at' => $atualizado,
-            ];
-        }
+            ]);
 
-        DB::table('chamados')->insert($linhas);
+            if ($status === 'aberto') {
+                continue;
+            }
+
+            $historico = [
+                ['tipo' => 'status', 'mensagem' => 'Status alterado para Em atendimento.', 'quando' => $criado->copy()->addHour()],
+                ['tipo' => 'resposta', 'mensagem' => $analise, 'quando' => $criado->copy()->addHour()->addMinutes(5)],
+            ];
+
+            if ($status === 'resolvido') {
+                $historico[] = ['tipo' => 'resposta', 'mensagem' => $solucoes[$tipo], 'quando' => $atualizado->copy()->subMinutes(10)];
+                $historico[] = ['tipo' => 'status', 'mensagem' => 'Status alterado para Resolvido.', 'quando' => $atualizado];
+            }
+
+            foreach ($historico as $h) {
+                DB::table('chamado_historicos')->insert([
+                    'chamado_id' => $id,
+                    'user_id'    => $ti,
+                    'tipo'       => $h['tipo'],
+                    'mensagem'   => $h['mensagem'],
+                    'created_at' => $h['quando'],
+                    'updated_at' => $h['quando'],
+                ]);
+            }
+        }
     }
 }

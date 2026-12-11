@@ -53,6 +53,8 @@
                 <dt>Última atualização</dt>
                 <dd>{{ $chamado->updated_at->format('d/m/Y H:i') }}</dd>
             </dl>
+            <h3 class="subtitulo">Andamento</h3>
+            @include('chamados._historico', ['chamado' => $chamado, 'mostrarAutor' => false])
         </div>
     @endif
 

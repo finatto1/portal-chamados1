@@ -21,6 +21,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('/ti/chamados/{chamado}', [PainelController::class, 'show'])->name('painel.show');
+    Route::post('/ti/chamados/{chamado}/respostas', [PainelController::class, 'responder'])->name('painel.responder');
 });
 
 require __DIR__.'/auth.php';

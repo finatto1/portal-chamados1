@@ -53,8 +53,9 @@ class ChamadoController extends Controller
     }
 
     public function consultar(Request $request)
-    {
+    {   
         $protocolo = strtoupper(trim($request->query('protocolo', '')));
+        $chamado = Chamado::with('historicos')->where('protocolo', $protocolo)->first();
         $chamado = null;
         $naoEncontrado = false;
 

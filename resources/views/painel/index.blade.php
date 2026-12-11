@@ -53,7 +53,7 @@
                 @forelse ($chamados as $chamado)
                     <tr>
                         <td>
-                            <a href="{{ route('chamados.show', $chamado->protocolo) }}">{{ $chamado->protocolo }}</a>
+                            <a href="{{ route('painel.show', $chamado) }}">{{ $chamado->protocolo }}</a>
                         </td>
                         <td>
                             <strong>{{ $chamado->nome }}</strong><br>

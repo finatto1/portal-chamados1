@@ -17,4 +17,11 @@ class Chamado extends Model
         'urgencia',
         'status',
     ];
+
+    public function historicos()
+    {
+        return $this->hasMany(ChamadoHistorico::class)
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
 }
