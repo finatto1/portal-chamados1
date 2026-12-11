@@ -1,0 +1,13 @@
+<?php
+
+use App\Http\Controllers\ChamadoController;
+use App\Http\Controllers\PainelController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [ChamadoController::class, 'create'])->name('chamados.create');
+Route::post('/chamados', [ChamadoController::class, 'store'])->name('chamados.store');
+Route::get('/chamados/{protocolo}', [ChamadoController::class, 'show'])->name('chamados.show');
+Route::get('/consultar', [ChamadoController::class, 'consultar'])->name('chamados.consultar');
+
+Route::get('/ti', [PainelController::class, 'index'])->name('painel.index');
+Route::patch('/ti/chamados/{chamado}/status', [PainelController::class, 'atualizarStatus'])->name('painel.status');
