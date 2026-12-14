@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Hash;
 
 class ChamadoSeeder extends Seeder
 {
@@ -72,6 +73,18 @@ class ChamadoSeeder extends Seeder
                 ? $criado
                 : $criado->copy()->addHours(2 + ($i % 5));
 
+                $servidor = User::firstOrCreate(
+                ['email' => Str::slug($nome, '.') . '@prefeitura.local'],
+                [
+                    'name'      => $nome,
+                    'password'  => Hash::make('servidor123'),
+                    'perfil'    => 'servidor',
+                    'setor'     => $setor,
+                    'telefone'  => $telefone,
+                    'matricula' => (string) (1000 + $i),
+                ]
+            );
+
             $id = DB::table('chamados')->insertGetId([
                 'protocolo'  => $protocolo,
                 'nome'       => $nome,
@@ -84,6 +97,7 @@ class ChamadoSeeder extends Seeder
                 'status'     => $status,
                 'created_at' => $criado,
                 'updated_at' => $atualizado,
+                'user_id'    => $servidor->id,
             ]);
 
             if ($status === 'aberto') {

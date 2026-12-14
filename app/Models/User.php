@@ -17,11 +17,16 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'perfil',
+        'setor',
+        'telefone',
+        'matricula',
+    ];
+    
     protected function casts(): array
     {
         return [

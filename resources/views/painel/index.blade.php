@@ -7,11 +7,11 @@
     <h1>Painel da TI</h1>
     <p>Acompanhe e atenda os chamados abertos pelos servidores.</p>
 
-    <form method="POST" action="{{ route('logout') }}" class="logout">
+    {{-- <form method="POST" action="{{ route('logout') }}" class="logout">
         @csrf
         <span>{{ auth()->user()->name }}</span>
         <button type="submit">Sair</button>
-    </form>
+    </form> --}}
 
     @if (session('sucesso'))
         <div class="alert-success">{{ session('sucesso') }}</div>

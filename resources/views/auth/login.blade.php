@@ -6,7 +6,7 @@
 @section('conteudo')
     <div class="centro">
         <h1>Portal de Chamados da TI</h1>
-        <p>Acesso restrito à equipe de TI.</p>
+        <p>Entre para abrir e acompanhar seus chamados.</p>
     </div>
 
     @if (session('status'))
@@ -41,8 +41,8 @@
         <button type="submit">Entrar</button>
     </form>
 
-    <p class="link-extra"><a href="{{ route('chamados.create') }}">← Voltar ao portal do servidor</a></p>
-
+    <p class="link-extra"><a href="{{ route('register') }}">Ainda não tem conta? Cadastre-se</a></p>
+    
     <script>
         document.getElementById('mostrarSenha').addEventListener('change', function () {
             document.getElementById('password').type = this.checked ? 'text' : 'password';

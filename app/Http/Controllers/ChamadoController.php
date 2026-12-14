@@ -13,6 +13,15 @@ class ChamadoController extends Controller
         return view('chamados.create');
     }
 
+    public function meus(Request $request)
+    {
+        $chamados = Chamado::where('user_id', $request->user()->id)
+            ->latest()
+            ->get();
+
+        return view('chamados.meus', compact('chamados'));
+    }
+
     public function store(Request $request)
     {
         $dados = $request->validate([
@@ -39,32 +48,37 @@ class ChamadoController extends Controller
         ]);
 
         $dados['protocolo'] = 'CH-' . now()->format('Y') . '-' . strtoupper(Str::random(6));
+        $dados['user_id'] = $request->user()->id;
 
         $chamado = Chamado::create($dados);
 
         return redirect()->route('chamados.show', $chamado->protocolo);
     }
 
-    public function show(string $protocolo)
+    public function show(Request $request, string $protocolo)
     {
-        $chamado = Chamado::where('protocolo', $protocolo)->firstOrFail();
+        $chamado = Chamado::where('protocolo', $protocolo)
+            ->where('user_id', $request->user()->id)
+            ->firstOrFail();
 
         return view('chamados.show', compact('chamado'));
     }
 
     public function consultar(Request $request)
-    {   
+    {
         $protocolo = strtoupper(trim($request->query('protocolo', '')));
-        $chamado = Chamado::with('historicos')->where('protocolo', $protocolo)->first();
         $chamado = null;
         $naoEncontrado = false;
 
         if ($protocolo !== '') {
-            $chamado = Chamado::where('protocolo', $protocolo)->first();
+            $chamado = Chamado::with('historicos')
+                ->where('protocolo', $protocolo)
+                ->where('user_id', $request->user()->id)
+                ->first();
+
             $naoEncontrado = $chamado === null;
         }
 
         return view('chamados.consultar', compact('chamado', 'protocolo', 'naoEncontrado'));
     }
 }
-

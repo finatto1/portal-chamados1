@@ -1,52 +1,51 @@
-<x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+@extends('layouts.portal')
+
+@section('titulo', 'Cadastro')
+@section('classe', 'estreito')
+
+@section('conteudo')
+    <div class="centro">
+        <h1>Criar conta</h1>
+        <p>Cadastro para servidores abrirem e acompanharem chamados.</p>
+    </div>
+
+    @if ($errors->any())
+        <div class="alert-error">
+            <strong>Corrija os campos abaixo:</strong>
+            <ul>
+                @foreach ($errors->all() as $erro)
+                    <li>{{ $erro }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('register') }}" class="card">
         @csrf
 
-        <!-- Name -->
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
-        </div>
+        <label for="name">Nome completo</label>
+        <input type="text" id="name" name="name" value="{{ old('name') }}" required autofocus autocomplete="name">
 
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+        <label for="email">E-mail</label>
+        <input type="email" id="email" name="email" value="{{ old('email') }}" required autocomplete="username">
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        <label for="setor">Secretaria/setor</label>
+        <input type="text" id="setor" name="setor" value="{{ old('setor') }}" required>
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
+        <label for="telefone">Telefone ou ramal</label>
+        <input type="text" id="telefone" name="telefone" value="{{ old('telefone') }}" required>
 
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+        <label for="matricula">Matrícula</label>
+        <input type="text" id="matricula" name="matricula" value="{{ old('matricula') }}" required>
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+        <label for="password">Senha (mínimo 8 caracteres)</label>
+        <input type="password" id="password" name="password" required autocomplete="new-password">
 
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
+        <label for="password_confirmation">Confirmar senha</label>
+        <input type="password" id="password_confirmation" name="password_confirmation" required autocomplete="new-password">
 
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
+        <button type="submit">Criar conta</button>
     </form>
-</x-guest-layout>
+
+    <p class="link-extra"><a href="{{ route('login') }}">Já tenho conta</a></p>
+@endsection

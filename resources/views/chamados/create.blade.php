@@ -21,13 +21,13 @@
         @csrf
 
         <label for="nome">Nome do servidor</label>
-        <input type="text" id="nome" name="nome" value="{{ old('nome') }}" required>
+        <input type="text" id="nome" name="nome" value="{{ old('nome', auth()->user()->name) }}" required>
 
         <label for="setor">Secretaria/setor</label>
-        <input type="text" id="setor" name="setor" value="{{ old('setor') }}" required>
+        <input type="text" id="setor" name="setor" value="{{ old('setor', auth()->user()->setor) }}" required>
 
         <label for="telefone">Telefone ou ramal</label>
-        <input type="text" id="telefone" name="telefone" value="{{ old('telefone') }}" required>
+        <input type="text" id="telefone" name="telefone" value="{{ old('telefone', auth()->user()->telefone) }}" required>
 
         <label for="local">Local/sala</label>
         <input type="text" id="local" name="local" value="{{ old('local') }}" required>
@@ -52,5 +52,4 @@
 
         <button type="submit">Abrir chamado</button>
     </form>
-    <p class="link-extra"><a href="{{ route('chamados.consultar') }}">Já abriu um chamado? Consulte pelo protocolo</a></p>
 @endsection
