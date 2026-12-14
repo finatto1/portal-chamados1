@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Chamado;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PainelController extends Controller
 {
@@ -13,12 +15,29 @@ class PainelController extends Controller
         'resolvido'      => 'Resolvido',
     ];
 
+    private function tecnicos()
+    {
+        return User::where('perfil', 'ti')->orderBy('name')->get(['id', 'name']);
+    }
+
     public function index(Request $request)
     {
-        $query = Chamado::query();
+        $query = Chamado::with('tecnico');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+
+        if ($request->filled('responsavel')) {
+            $responsavel = $request->responsavel;
+
+            if ($responsavel === 'meus') {
+                $query->where('tecnico_id', $request->user()->id);
+            } elseif ($responsavel === 'sem') {
+                $query->whereNull('tecnico_id');
+            } elseif (ctype_digit($responsavel)) {
+                $query->where('tecnico_id', (int) $responsavel);
+            }
         }
 
         if ($request->filled('busca')) {
@@ -43,6 +62,7 @@ class PainelController extends Controller
 
         return view('painel.index', [
             'chamados'      => $chamados,
+            'tecnicos'      => $this->tecnicos(),
             'total'         => $contagem->sum(),
             'abertos'       => $contagem['aberto'] ?? 0,
             'emAtendimento' => $contagem['em_atendimento'] ?? 0,
@@ -52,9 +72,12 @@ class PainelController extends Controller
 
     public function show(Chamado $chamado)
     {
-        $chamado->load('historicos.user');
+        $chamado->load('historicos.user', 'tecnico');
 
-        return view('painel.show', compact('chamado'));
+        return view('painel.show', [
+            'chamado'  => $chamado,
+            'tecnicos' => $this->tecnicos(),
+        ]);
     }
 
     public function responder(Request $request, Chamado $chamado)
@@ -96,6 +119,21 @@ class PainelController extends Controller
         return back()->with('sucesso', "Chamado {$chamado->protocolo} atualizado.");
     }
 
+    public function atribuir(Request $request, Chamado $chamado)
+    {
+        $dados = $request->validate([
+            'tecnico_id' => ['nullable', Rule::exists('users', 'id')->where('perfil', 'ti')],
+        ], [
+            'exists' => 'Selecione um técnico válido.',
+        ]);
+
+        $tecnicoId = isset($dados['tecnico_id']) ? (int) $dados['tecnico_id'] : null;
+
+        $this->registrarAtribuicao($chamado, $tecnicoId, $request->user()->id);
+
+        return back()->with('sucesso', "Responsável do chamado {$chamado->protocolo} atualizado.");
+    }
+
     private function registrarStatus(Chamado $chamado, string $novoStatus, int $userId): void
     {
         if ($chamado->status === $novoStatus) {
@@ -108,6 +146,30 @@ class PainelController extends Controller
             'user_id'  => $userId,
             'tipo'     => 'status',
             'mensagem' => 'Status alterado para ' . self::STATUS[$novoStatus] . '.',
+        ]);
+
+        // Quem coloca o chamado em atendimento assume, se ninguém estiver responsável
+        if ($novoStatus === 'em_atendimento' && ! $chamado->tecnico_id) {
+            $this->registrarAtribuicao($chamado, $userId, $userId);
+        }
+    }
+
+    private function registrarAtribuicao(Chamado $chamado, ?int $tecnicoId, int $autorId): void
+    {
+        if ((int) $chamado->tecnico_id === (int) $tecnicoId) {
+            return;
+        }
+
+        $chamado->update(['tecnico_id' => $tecnicoId]);
+
+        $mensagem = $tecnicoId
+            ? 'Chamado atribuído ao técnico ' . User::find($tecnicoId)->name . '.'
+            : 'Responsável removido do chamado.';
+
+        $chamado->historicos()->create([
+            'user_id'  => $autorId,
+            'tipo'     => 'atribuicao',
+            'mensagem' => $mensagem,
         ]);
     }
 }

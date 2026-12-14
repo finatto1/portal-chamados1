@@ -37,6 +37,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/ti/chamados/{chamado}', [PainelController::class, 'show'])->name('painel.show');
         Route::post('/ti/chamados/{chamado}/respostas', [PainelController::class, 'responder'])->name('painel.responder');
         Route::patch('/ti/chamados/{chamado}/status', [PainelController::class, 'atualizarStatus'])->name('painel.status');
+        Route::patch('/ti/chamados/{chamado}/responsavel', [PainelController::class, 'atribuir'])->name('painel.responsavel');
     });
 });
 

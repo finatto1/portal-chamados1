@@ -3,11 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class ChamadoSeeder extends Seeder
 {
@@ -46,7 +46,9 @@ class ChamadoSeeder extends Seeder
             ['Paulo Roberto Machado', 'Meio Ambiente', 'Ramal 4020', 'Sala 6', 'impressora', 'Atolamento de papel frequente na impressora do setor.', 'baixa', 'resolvido', 14],
         ];
 
-        $ti = User::where('email', 'ti@prefeitura.local')->value('id');
+        // Técnicos (usuários com perfil TI) criados no DatabaseSeeder
+        $tecnicos = User::where('perfil', 'ti')->orderBy('id')->pluck('name', 'id')->all();
+        $tecnicoIds = array_keys($tecnicos);
 
         $analise = 'Chamado recebido. Um técnico da TI está analisando o problema.';
         $solucoes = [
@@ -73,7 +75,8 @@ class ChamadoSeeder extends Seeder
                 ? $criado
                 : $criado->copy()->addHours(2 + ($i % 5));
 
-                $servidor = User::firstOrCreate(
+            // Cada chamado de exemplo pertence a um servidor (senha: servidor123)
+            $servidor = User::firstOrCreate(
                 ['email' => Str::slug($nome, '.') . '@prefeitura.local'],
                 [
                     'name'      => $nome,
@@ -85,7 +88,12 @@ class ChamadoSeeder extends Seeder
                 ]
             );
 
+            // Chamados abertos ficam sem responsável; os demais são distribuídos entre os técnicos
+            $tecnicoId = $status === 'aberto' ? null : $tecnicoIds[$i % count($tecnicoIds)];
+
             $id = DB::table('chamados')->insertGetId([
+                'user_id'    => $servidor->id,
+                'tecnico_id' => $tecnicoId,
                 'protocolo'  => $protocolo,
                 'nome'       => $nome,
                 'setor'      => $setor,
@@ -97,7 +105,6 @@ class ChamadoSeeder extends Seeder
                 'status'     => $status,
                 'created_at' => $criado,
                 'updated_at' => $atualizado,
-                'user_id'    => $servidor->id,
             ]);
 
             if ($status === 'aberto') {
@@ -106,6 +113,7 @@ class ChamadoSeeder extends Seeder
 
             $historico = [
                 ['tipo' => 'status', 'mensagem' => 'Status alterado para Em atendimento.', 'quando' => $criado->copy()->addHour()],
+                ['tipo' => 'atribuicao', 'mensagem' => 'Chamado atribuído ao técnico ' . $tecnicos[$tecnicoId] . '.', 'quando' => $criado->copy()->addHour()->addMinutes(2)],
                 ['tipo' => 'resposta', 'mensagem' => $analise, 'quando' => $criado->copy()->addHour()->addMinutes(5)],
             ];
 
@@ -117,7 +125,7 @@ class ChamadoSeeder extends Seeder
             foreach ($historico as $h) {
                 DB::table('chamado_historicos')->insert([
                     'chamado_id' => $id,
-                    'user_id'    => $ti,
+                    'user_id'    => $tecnicoId,
                     'tipo'       => $h['tipo'],
                     'mensagem'   => $h['mensagem'],
                     'created_at' => $h['quando'],

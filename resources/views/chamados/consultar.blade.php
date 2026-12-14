@@ -44,6 +44,9 @@
                 <dt>Tipo / Urgência</dt>
                 <dd>{{ ucfirst($chamado->tipo) }} · {{ ucfirst($chamado->urgencia) }}</dd>
 
+                <dt>Responsável</dt>
+                <dd>{{ $chamado->tecnico->name ?? 'Aguardando atribuição' }}</dd>
+
                 <dt>Descrição</dt>
                 <dd>{{ $chamado->descricao }}</dd>
 

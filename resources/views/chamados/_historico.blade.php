@@ -13,7 +13,7 @@
             <div>
                 <small>
                     {{ $h->created_at->format('d/m/Y H:i') }} ·
-                    @if ($h->tipo === 'status')
+                    @if ($h->tipo !== 'resposta')
                         Sistema
                     @elseif ($mostrarAutor)
                         {{ $h->user->name ?? 'Equipe de TI' }}

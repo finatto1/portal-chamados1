@@ -43,9 +43,37 @@
             <dt>Tipo do problema</dt>
             <dd>{{ ucfirst($chamado->tipo) }}</dd>
 
+            <dt>Responsável</dt>
+            <dd>{{ $chamado->tecnico->name ?? 'Sem responsável' }}</dd>
+
             <dt>Descrição</dt>
             <dd>{{ $chamado->descricao }}</dd>
         </dl>
+    </div>
+    
+    <div class="card" style="margin-top: 20px;">
+        <h3 class="subtitulo">Responsável</h3>
+
+        <form method="POST" action="{{ route('painel.responsavel', $chamado) }}" class="form-linha">
+            @csrf
+            @method('PATCH')
+            <select name="tecnico_id">
+                <option value="">Sem responsável</option>
+                @foreach ($tecnicos as $tecnico)
+                    <option value="{{ $tecnico->id }}" @selected($chamado->tecnico_id == $tecnico->id)>{{ $tecnico->name }}</option>
+                @endforeach
+            </select>
+            <button type="submit">Salvar</button>
+        </form>
+
+        @if ((int) $chamado->tecnico_id !== auth()->id())
+            <form method="POST" action="{{ route('painel.responsavel', $chamado) }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="tecnico_id" value="{{ auth()->id() }}">
+                <button type="submit">Assumir este chamado</button>
+            </form>
+        @endif
     </div>
 
     <div class="card" style="margin-top: 20px;">

@@ -34,6 +34,15 @@
             <option value="resolvido" @selected(request('status') === 'resolvido')>Resolvido</option>
         </select>
 
+        <select name="responsavel">
+            <option value="">Todos os responsáveis</option>
+            <option value="meus" @selected(request('responsavel') === 'meus')>Meus chamados</option>
+            <option value="sem" @selected(request('responsavel') === 'sem')>Sem responsável</option>
+            @foreach ($tecnicos as $tecnico)
+                <option value="{{ $tecnico->id }}" @selected((string) $tecnico->id === request('responsavel'))>{{ $tecnico->name }}</option>
+            @endforeach
+        </select>
+
         <button type="submit">Filtrar</button>
     </form>
 
@@ -46,6 +55,7 @@
                     <th>Problema</th>
                     <th>Urgência</th>
                     <th>Status</th>
+                    <th>Responsável</th>
                     <th>Aberto em</th>
                 </tr>
             </thead>
@@ -74,6 +84,18 @@
                                     <option value="aberto" @selected($chamado->status === 'aberto')>Aberto</option>
                                     <option value="em_atendimento" @selected($chamado->status === 'em_atendimento')>Em atendimento</option>
                                     <option value="resolvido" @selected($chamado->status === 'resolvido')>Resolvido</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ route('painel.responsavel', $chamado) }}">
+                                @csrf
+                                @method('PATCH')
+                                <select name="tecnico_id" class="responsavel-select" onchange="this.form.submit()">
+                                    <option value="">Sem responsável</option>
+                                    @foreach ($tecnicos as $tecnico)
+                                        <option value="{{ $tecnico->id }}" @selected($chamado->tecnico_id == $tecnico->id)>{{ $tecnico->name }}</option>
+                                    @endforeach
                                 </select>
                             </form>
                         </td>

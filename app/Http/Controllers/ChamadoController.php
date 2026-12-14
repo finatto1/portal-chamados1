@@ -71,7 +71,7 @@ class ChamadoController extends Controller
         $naoEncontrado = false;
 
         if ($protocolo !== '') {
-            $chamado = Chamado::with('historicos')
+            $chamado = Chamado::with(['historicos', 'tecnico'])
                 ->where('protocolo', $protocolo)
                 ->where('user_id', $request->user()->id)
                 ->first();

@@ -111,7 +111,7 @@ dd { font-weight: 600; overflow-wrap: anywhere; }
 
 .toolbar {
     display: grid;
-    grid-template-columns: 2fr 1fr auto;
+    grid-template-columns: 2fr 1fr 1fr auto;
     gap: 12px;
     margin-bottom: 20px;
 }
@@ -294,3 +294,20 @@ td a { color: #2563eb; font-weight: bold; text-decoration: none; }
 .topo form { margin: 0; }
 .topo button { margin-top: 0; padding: 8px 14px; background: #6c757d; }
 .topo button:hover { background: #5c636a; }
+
+.tl-atribuicao { background: #16a34a; }
+
+.responsavel-select {
+    width: auto;
+    max-width: 170px;
+    padding: 8px;
+    font-size: 13px;
+}
+
+.form-linha {
+    display: flex;
+    gap: 10px;
+}
+
+.form-linha select { flex: 1; }
+.form-linha button { margin-top: 0; }
