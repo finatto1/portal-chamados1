@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
     {
         User::firstOrCreate(
             ['email' => 'ti@prefeitura.local'],
-            ['name' => 'Equipe TI', 'password' => Hash::make('trocar123')]
+            ['name' => 'Equipe TI', 'password' => Hash::make('123')]
         );
 
         $this->call(ChamadoSeeder::class);

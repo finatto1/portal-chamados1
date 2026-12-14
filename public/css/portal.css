@@ -248,3 +248,18 @@ td a { color: #2563eb; font-weight: bold; text-decoration: none; }
 .tl-resposta { background: #2563eb; }
 .tl-item small { display: block; }
 .tl-texto { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+
+
+.container.estreito { max-width: 420px; margin-top: 40px; }
+
+.centro { text-align: center; }
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: normal;
+    color: #555;
+}
+
+.check input { width: auto; }

@@ -1,47 +1,51 @@
-<x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+@extends('layouts.portal')
 
-    <form method="POST" action="{{ route('login') }}">
+@section('titulo', 'Entrar')
+@section('classe', 'estreito')
+
+@section('conteudo')
+    <div class="centro">
+        <h1>Portal de Chamados da TI</h1>
+        <p>Acesso restrito à equipe de TI.</p>
+    </div>
+
+    @if (session('status'))
+        <div class="alert-success">{{ session('status') }}</div>
+    @endif
+
+    @if ($errors->any())
+        <div class="alert-error">
+            E-mail ou senha incorretos. Confira os dados e tente novamente.
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('login') }}" class="card">
         @csrf
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+        <label for="email">E-mail</label>
+        <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username">
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        <label for="password">Senha</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password">
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
+        <label class="check">
+            <input type="checkbox" id="mostrarSenha">
+            Mostrar senha
+        </label>
 
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+        <label class="check">
+            <input type="checkbox" name="remember">
+            Manter conectado
+        </label>
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
+        <button type="submit">Entrar</button>
     </form>
-</x-guest-layout>
+
+    <p class="link-extra"><a href="{{ route('chamados.create') }}">← Voltar ao portal do servidor</a></p>
+
+    <script>
+        document.getElementById('mostrarSenha').addEventListener('change', function () {
+            document.getElementById('password').type = this.checked ? 'text' : 'password';
+        });
+    </script>
+@endsection
