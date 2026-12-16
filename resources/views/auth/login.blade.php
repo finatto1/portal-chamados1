@@ -5,6 +5,7 @@
 
 @section('conteudo')
     <div class="centro">
+        <div class="selo">@include('layouts._icone')</div>
         <h1>Portal de Chamados da TI</h1>
         <p>Entre para abrir e acompanhar seus chamados.</p>
     </div>

@@ -43,7 +43,28 @@
             @endforeach
         </select>
 
-        <button type="submit">Filtrar</button>
+        <label class="campo-data">
+            <span>De</span>
+            <input type="date" name="de" value="{{ request('de') }}" max="{{ request('ate') }}">
+        </label>
+
+        <label class="campo-data">
+            <span>Até</span>
+            <input type="date" name="ate" value="{{ request('ate') }}" min="{{ request('de') }}">
+        </label>
+
+        <select name="ordem" aria-label="Ordenar">
+            <option value="">Mais recentes primeiro</option>
+            <option value="antigos" @selected(request('ordem') === 'antigos')>Mais antigos primeiro</option>
+            <option value="prioridade" @selected(request('ordem') === 'prioridade')>Por prioridade</option>
+        </select>
+
+        <div class="toolbar-acoes">
+            <button type="submit">Filtrar</button>
+            @if (request()->hasAny(['busca', 'status', 'responsavel', 'de', 'ate', 'ordem']))
+                <a href="{{ route('painel.index') }}" class="limpar">Limpar</a>
+            @endif
+        </div>
     </form>
 
     <div class="table-wrap">
@@ -103,7 +124,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="vazio">Nenhum chamado encontrado.</td>
+                        <td colspan="7" class="vazio">Nenhum chamado encontrado.</td>
                     </tr>
                 @endforelse
             </tbody>

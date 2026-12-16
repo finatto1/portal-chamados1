@@ -50,11 +50,28 @@ class PainelController extends Controller
             });
         }
 
-        $chamados = $query
-            ->orderByRaw("status = 'resolvido'")
-            ->orderByRaw("FIELD(urgencia, 'alta', 'media', 'baixa')")
-            ->latest()
-            ->get();
+        // Período de abertura (de / até), no formato do <input type="date">
+        foreach (['de' => '>=', 'ate' => '<='] as $campo => $operador) {
+            $data = $request->query($campo);
+
+            if (is_string($data)
+                && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $data, $p)
+                && checkdate((int) $p[2], (int) $p[3], (int) $p[1])) {
+                $query->whereDate('created_at', $operador, $data);
+            }
+        }
+
+        // Padrão: mais recentes primeiro
+        match ($request->query('ordem')) {
+            'antigos'    => $query->oldest()->orderBy('id'),
+            'prioridade' => $query
+                ->orderByRaw("status = 'resolvido'")
+                ->orderByRaw("FIELD(urgencia, 'alta', 'media', 'baixa')")
+                ->latest(),
+            default      => $query->latest()->orderByDesc('id'),
+        };
+
+        $chamados = $query->get();
 
         $contagem = Chamado::selectRaw('status, count(*) as total')
             ->groupBy('status')
