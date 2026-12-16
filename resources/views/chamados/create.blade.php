@@ -17,7 +17,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('chamados.store') }}" class="card">
+    <form method="POST" action="{{ route('chamados.store') }}" class="card" enctype="multipart/form-data">
         @csrf
 
         <label for="nome">Nome do servidor</label>
@@ -50,6 +50,40 @@
         <label for="descricao">Descrição do problema</label>
         <textarea id="descricao" name="descricao" rows="5" required>{{ old('descricao') }}</textarea>
 
+        <label for="fotos">Fotos ou prints <small>(opcional)</small></label>
+        <label class="upload" for="fotos">
+            <input type="file" id="fotos" name="fotos[]" accept="image/jpeg,image/png,image/webp" multiple>
+            <strong>Clique para escolher imagens</strong>
+            <small>Até 3 imagens JPG, PNG ou WEBP, de até 5 MB cada. Ex.: foto do erro na tela ou do equipamento.</small>
+        </label>
+        <div class="upload-previa" id="previa" aria-live="polite"></div>
+
         <button type="submit">Abrir chamado</button>
     </form>
+
+    <script>
+        // Mostra miniaturas das imagens escolhidas antes de enviar
+        document.getElementById('fotos').addEventListener('change', function () {
+            const previa = document.getElementById('previa');
+            previa.replaceChildren();
+
+            [...this.files].slice(0, 3).forEach(function (arquivo) {
+                const item = document.createElement('figure');
+                const img = document.createElement('img');
+                const nome = document.createElement('figcaption');
+                img.src = URL.createObjectURL(arquivo);
+                img.alt = '';
+                nome.textContent = arquivo.name;
+                item.append(img, nome);
+                previa.append(item);
+            });
+
+            if (this.files.length > 3) {
+                const aviso = document.createElement('p');
+                aviso.className = 'upload-aviso';
+                aviso.textContent = 'Você escolheu ' + this.files.length + ' imagens; o limite é 3.';
+                previa.append(aviso);
+            }
+        });
+    </script>
 @endsection

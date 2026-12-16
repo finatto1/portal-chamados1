@@ -22,6 +22,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Fotos anexadas (o controller confere se é o dono do chamado ou a TI)
+    Route::get('/anexos/{anexo}', [ChamadoController::class, 'anexo'])->name('anexos.show');
+
     // Área do servidor
     Route::middleware(PerfilMiddleware::class . ':servidor')->group(function () {
         Route::get('/meus-chamados', [ChamadoController::class, 'meus'])->name('chamados.meus');
@@ -34,6 +37,8 @@ Route::middleware('auth')->group(function () {
     // Área da TI
     Route::middleware(PerfilMiddleware::class . ':ti')->group(function () {
         Route::get('/ti', [PainelController::class, 'index'])->name('painel.index');
+        Route::get('/ti/relatorio', [PainelController::class, 'relatorio'])->name('painel.relatorio');
+        Route::get('/ti/relatorio.csv', [PainelController::class, 'exportarCsv'])->name('painel.csv');
         Route::get('/ti/chamados/{chamado}', [PainelController::class, 'show'])->name('painel.show');
         Route::post('/ti/chamados/{chamado}/respostas', [PainelController::class, 'responder'])->name('painel.responder');
         Route::patch('/ti/chamados/{chamado}/status', [PainelController::class, 'atualizarStatus'])->name('painel.status');

@@ -5,6 +5,7 @@
 
 @section('conteudo')
     <div class="centro">
+        <div class="selo">@include('layouts._icone')</div>
         <h1>Criar conta</h1>
         <p>Cadastro para servidores abrirem e acompanharem chamados.</p>
     </div>
