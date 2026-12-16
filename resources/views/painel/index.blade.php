@@ -24,6 +24,25 @@
         <div class="stat-card"><span>{{ $resolvidos }}</span><span>Resolvidos</span></div>
     </div>
 
+    {{-- Prazo e tempo de atendimento: calculados sobre os chamados da lista (seguem os filtros) --}}
+    <div class="indicadores">
+        <a href="{{ route('painel.index', ['status' => 'atrasados']) }}" @class(['indicador', 'indicador-alerta' => $indicadores['atrasados'] > 0])>
+            <span class="indicador-valor">{{ $indicadores['atrasados'] }}</span>
+            <span class="indicador-nome">{{ $indicadores['atrasados'] === 1 ? 'Chamado atrasado' : 'Chamados atrasados' }}</span>
+            <small>Fora do prazo e ainda não resolvidos</small>
+        </a>
+        <div class="indicador">
+            <span class="indicador-valor">{{ $indicadores['tempoMedio'] }}</span>
+            <span class="indicador-nome">Tempo médio de resolução</span>
+            <small>Da abertura até resolver · {{ $indicadores['qtdResolvidos'] }} {{ $indicadores['qtdResolvidos'] === 1 ? 'chamado' : 'chamados' }}</small>
+        </div>
+        <div class="indicador">
+            <span class="indicador-valor">{{ $indicadores['percentualPrazo'] === null ? '—' : $indicadores['percentualPrazo'] . '%' }}</span>
+            <span class="indicador-nome">Resolvidos no prazo</span>
+            <small>Prazos: alta {{ \App\Models\Chamado::PRAZO_HORAS['alta'] }}h · média {{ \App\Models\Chamado::PRAZO_HORAS['media'] }}h · baixa {{ \App\Models\Chamado::PRAZO_HORAS['baixa'] }}h</small>
+        </div>
+    </div>
+
     <form method="GET" action="{{ route('painel.index') }}" class="toolbar">
         <input type="search" name="busca" value="{{ request('busca') }}" placeholder="Pesquisar por protocolo, nome ou setor...">
 
@@ -32,6 +51,7 @@
             <option value="aberto" @selected(request('status') === 'aberto')>Aberto</option>
             <option value="em_atendimento" @selected(request('status') === 'em_atendimento')>Em atendimento</option>
             <option value="resolvido" @selected(request('status') === 'resolvido')>Resolvido</option>
+            <option value="atrasados" @selected(request('status') === 'atrasados')>Atrasados</option>
         </select>
 
         <select name="responsavel">
@@ -67,22 +87,38 @@
         </div>
     </form>
 
+    <div class="exportar">
+        <span>{{ $chamados->count() }} {{ $chamados->count() === 1 ? 'chamado' : 'chamados' }} na lista</span>
+        <a href="{{ route('painel.csv', request()->query()) }}" class="btn btn-secundario">Exportar planilha (CSV)</a>
+        <a href="{{ route('painel.relatorio', request()->query()) }}" class="btn btn-secundario" target="_blank">Relatório para PDF</a>
+    </div>
+
+    @include('painel._graficos')
+
     <div class="table-wrap">
-        <table>
+        <table data-ordenavel>
             <thead>
                 <tr>
-                    <th>Protocolo</th>
-                    <th>Servidor</th>
-                    <th>Problema</th>
-                    <th>Urgência</th>
-                    <th>Status</th>
-                    <th>Responsável</th>
-                    <th>Aberto em</th>
+                    <th><button type="button" data-coluna="protocolo" data-primeira="asc">Protocolo</button></th>
+                    <th><button type="button" data-coluna="servidor" data-primeira="asc">Servidor</button></th>
+                    <th><button type="button" data-coluna="problema" data-primeira="asc">Problema</button></th>
+                    <th><button type="button" data-coluna="urgencia" data-tipo="numero" data-primeira="desc">Urgência</button></th>
+                    <th><button type="button" data-coluna="status" data-tipo="numero" data-primeira="asc">Status</button></th>
+                    <th><button type="button" data-coluna="responsavel" data-primeira="asc">Responsável</button></th>
+                    <th><button type="button" data-coluna="aberto" data-tipo="numero" data-primeira="desc">Aberto em / prazo</button></th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($chamados as $chamado)
-                    <tr>
+                    {{-- Valores usados para ordenar pelo cabeçalho (public/js/ordenar-tabela.js) --}}
+                    <tr @class(['linha-atrasada' => $chamado->atrasado()])
+                        data-protocolo="{{ $chamado->protocolo }}"
+                        data-servidor="{{ $chamado->nome }}"
+                        data-problema="{{ $chamado->tipo }}"
+                        data-urgencia="{{ ['baixa' => 1, 'media' => 2, 'alta' => 3][$chamado->urgencia] ?? 0 }}"
+                        data-status="{{ ['aberto' => 1, 'em_atendimento' => 2, 'resolvido' => 3][$chamado->status] ?? 0 }}"
+                        data-responsavel="{{ $chamado->tecnico?->name }}"
+                        data-aberto="{{ $chamado->created_at?->timestamp }}">
                         <td>
                             <a href="{{ route('painel.show', $chamado) }}">{{ $chamado->protocolo }}</a>
                         </td>
@@ -120,7 +156,11 @@
                                 </select>
                             </form>
                         </td>
-                        <td>{{ $chamado->created_at->format('d/m/Y H:i') }}</td>
+                        <td>
+                            {{ $chamado->created_at->format('d/m/Y H:i') }}
+                            @php $prazo = $chamado->situacaoPrazo(); @endphp
+                            <span class="prazo {{ $prazo['classe'] }}">{{ $prazo['texto'] }}</span>
+                        </td>
                     </tr>
                 @empty
                     <tr>
@@ -130,4 +170,6 @@
             </tbody>
         </table>
     </div>
+
+    <script src="{{ asset('js/ordenar-tabela.js') }}" defer></script>
 @endsection

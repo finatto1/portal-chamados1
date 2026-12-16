@@ -28,6 +28,7 @@
             <dt>Aberto em</dt>
             <dd>{{ $chamado->created_at->format('d/m/Y H:i') }}</dd>
         </dl>
+        @include('chamados._anexos')
         <a href="{{ route('chamados.consultar', ['protocolo' => $chamado->protocolo]) }}" class="btn">Acompanhar andamento</a>
         <a href="{{ route('chamados.create') }}" class="btn">Abrir novo chamado</a>
     </div>

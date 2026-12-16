@@ -46,9 +46,23 @@
             <dt>Responsável</dt>
             <dd>{{ $chamado->tecnico->name ?? 'Sem responsável' }}</dd>
 
+            @php $prazo = $chamado->situacaoPrazo(); @endphp
+            <dt>Prazo</dt>
+            <dd>
+                {{ $chamado->prazo()->format('d/m/Y H:i') }}
+                ({{ \App\Models\Chamado::PRAZO_HORAS[$chamado->urgencia] }}h para urgência {{ $chamado->urgencia === 'media' ? 'média' : $chamado->urgencia }})
+                <span class="prazo {{ $prazo['classe'] }}">{{ $prazo['texto'] }}</span>
+            </dd>
+
+            @if ($chamado->resolvido_em)
+                <dt>Resolvido em</dt>
+                <dd>{{ $chamado->resolvido_em->format('d/m/Y H:i') }} · levou {{ \App\Models\Chamado::duracao($chamado->minutosAteResolver()) }}</dd>
+            @endif
+
             <dt>Descrição</dt>
             <dd>{{ $chamado->descricao }}</dd>
         </dl>
+        @include('chamados._anexos')
     </div>
     
     <div class="card" style="margin-top: 20px;">

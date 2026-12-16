@@ -29,6 +29,11 @@ return new class extends Migration
 
     private function deslocar(string $sinal): void
     {
+        // Conversão de dados existentes: só no MySQL (nos testes o banco começa vazio)
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
+
         foreach (self::COLUNAS as $tabela => $colunas) {
             // Valores NULL continuam NULL
             $sets = collect($colunas)

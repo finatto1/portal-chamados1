@@ -47,6 +47,14 @@
                 <dt>Responsável</dt>
                 <dd>{{ $chamado->tecnico->name ?? 'Aguardando atribuição' }}</dd>
 
+                @if ($chamado->resolvido_em)
+                    <dt>Resolvido em</dt>
+                    <dd>{{ $chamado->resolvido_em->format('d/m/Y H:i') }}</dd>
+                @else
+                    <dt>Previsão de atendimento</dt>
+                    <dd>Até {{ $chamado->prazo()->format('d/m/Y H:i') }}</dd>
+                @endif
+
                 <dt>Descrição</dt>
                 <dd>{{ $chamado->descricao }}</dd>
 
@@ -56,6 +64,7 @@
                 <dt>Última atualização</dt>
                 <dd>{{ $chamado->updated_at->format('d/m/Y H:i') }}</dd>
             </dl>
+            @include('chamados._anexos')
             <h3 class="subtitulo">Andamento</h3>
             @include('chamados._historico', ['chamado' => $chamado, 'mostrarAutor' => false])
         </div>
