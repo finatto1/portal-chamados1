@@ -35,9 +35,11 @@
                         <a href="{{ route('painel.create') }}" @class(['ativo' => request()->routeIs('painel.create')])>Novo chamado</a>
                         <a href="{{ route('equipamentos.index') }}" @class(['ativo' => request()->routeIs('equipamentos.*')])>Equipamentos</a>
                         <a href="{{ route('respostas.index') }}" @class(['ativo' => request()->routeIs('respostas.*')])>Respostas prontas</a>
+                        <a href="{{ route('artigos.index') }}" @class(['ativo' => request()->routeIs('artigos.*', 'ajuda.*')])>Base de conhecimento</a>
                     @else
                         <a href="{{ route('chamados.create') }}" @class(['ativo' => request()->routeIs('chamados.create', 'chamados.show')])>Novo chamado</a>
                         <a href="{{ route('chamados.meus') }}" @class(['ativo' => request()->routeIs('chamados.meus', 'chamados.consultar')])>Meus chamados</a>
+                        <a href="{{ route('ajuda.index') }}" @class(['ativo' => request()->routeIs('ajuda.*')])>Ajuda</a>
                     @endif
 
                     <span class="usuario">
