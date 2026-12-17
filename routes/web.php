@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AjudaController;
+use App\Http\Controllers\ArtigoController;
 use App\Http\Controllers\ChamadoController;
 use App\Http\Controllers\EquipamentoController;
 use App\Http\Controllers\RespostaProntaController;
@@ -23,6 +25,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Base de conhecimento (consulta): servidor e TI
+    Route::get('/ajuda', [AjudaController::class, 'index'])->name('ajuda.index');
+    Route::get('/ajuda/sugestoes', [AjudaController::class, 'sugestoes'])->name('ajuda.sugestoes');
+    Route::get('/ajuda/{artigo}', [AjudaController::class, 'show'])->whereNumber('artigo')->name('ajuda.show');
+    Route::post('/ajuda/{artigo}/avaliar', [AjudaController::class, 'avaliar'])->whereNumber('artigo')->name('ajuda.avaliar');
 
     // Fotos anexadas (o controller confere se é o dono do chamado ou a TI)
     Route::get('/anexos/{anexo}', [ChamadoController::class, 'anexo'])->name('anexos.show');
@@ -55,6 +63,10 @@ Route::middleware('auth')->group(function () {
             ->except('destroy')
             ->names('equipamentos')
             ->parameters(['equipamentos' => 'equipamento']);
+
+        Route::resource('ti/artigos', ArtigoController::class)
+            ->except('show')
+            ->names('artigos');
 
         Route::resource('ti/respostas-prontas', RespostaProntaController::class)
             ->except('show')
