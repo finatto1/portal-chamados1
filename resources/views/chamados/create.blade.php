@@ -2,9 +2,17 @@
 
 @section('titulo', 'Abrir chamado')
 
+@php($paraTi = $paraTi ?? false)
+
 @section('conteudo')
-    <h1>Portal de Chamados da TI</h1>
-    <p>Descreva o problema e a equipe de TI entrará em contato.</p>
+    @if ($paraTi)
+        <a href="{{ route('painel.index') }}" class="voltar">← Voltar ao painel</a>
+        <h1>Abrir chamado</h1>
+        <p>Para você mesmo ou em nome de um servidor que ligou ou veio até a TI.</p>
+    @else
+        <h1>Portal de Chamados da TI</h1>
+        <p>Descreva o problema e a equipe de TI entrará em contato.</p>
+    @endif
 
     @if ($errors->any())
         <div class="alert-error">
@@ -17,10 +25,28 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('chamados.store') }}" class="card" enctype="multipart/form-data">
+    <form method="POST" action="{{ $paraTi ? route('painel.store') : route('chamados.store') }}" class="card" enctype="multipart/form-data">
         @csrf
 
-        <label for="nome">Nome do servidor</label>
+        @if ($paraTi)
+            {{-- Escolher um servidor preenche nome/setor/telefone e o chamado aparece em "Meus chamados" dele --}}
+            <label for="solicitante_id">Solicitante</label>
+            <select id="solicitante_id" name="solicitante_id"
+                    data-nome="{{ auth()->user()->name }}" data-setor="{{ auth()->user()->setor }}" data-telefone="{{ auth()->user()->telefone }}">
+                <option value="">Eu mesmo ({{ auth()->user()->name }})</option>
+                <optgroup label="Em nome de um servidor">
+                    @foreach ($servidores as $s)
+                        <option value="{{ $s->id }}" data-nome="{{ $s->name }}" data-setor="{{ $s->setor }}" data-telefone="{{ $s->telefone }}"
+                                @selected((string) old('solicitante_id') === (string) $s->id)>
+                            {{ $s->name }}{{ $s->setor ? ' · ' . $s->setor : '' }}
+                        </option>
+                    @endforeach
+                </optgroup>
+            </select>
+            <small class="ajuda">Em nome de um servidor, ele acompanha o chamado em "Meus chamados", como se tivesse aberto.</small>
+        @endif
+
+        <label for="nome">{{ $paraTi ? 'Nome do solicitante' : 'Nome do servidor' }}</label>
         <input type="text" id="nome" name="nome" value="{{ old('nome', auth()->user()->name) }}" required>
 
         <label for="setor">Secretaria/setor</label>
@@ -31,6 +57,9 @@
 
         <label for="local">Local/sala</label>
         <input type="text" id="local" name="local" value="{{ old('local') }}" required>
+
+        <label for="patrimonio">Nº de patrimônio do equipamento <small>(opcional)</small></label>
+        <input type="text" id="patrimonio" name="patrimonio" value="{{ old('patrimonio') }}" maxlength="30" placeholder="Número da etiqueta colada no computador, impressora...">
 
         <label for="tipo">Tipo do problema</label>
         <select id="tipo" name="tipo" required>
@@ -60,6 +89,18 @@
 
         <button type="submit">Abrir chamado</button>
     </form>
+
+    @if ($paraTi)
+        <script>
+            // Ao trocar o solicitante, preenche nome, setor e telefone com os dados da conta escolhida
+            document.getElementById('solicitante_id').addEventListener('change', function () {
+                const origem = this.selectedOptions[0].value ? this.selectedOptions[0] : this;
+                ['nome', 'setor', 'telefone'].forEach((campo) => {
+                    document.getElementById(campo).value = origem.dataset[campo] || '';
+                });
+            });
+        </script>
+    @endif
 
     <script>
         // Mostra miniaturas das imagens escolhidas antes de enviar

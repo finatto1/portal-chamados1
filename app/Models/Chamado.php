@@ -18,6 +18,7 @@ class Chamado extends Model
     protected $fillable = [
         'user_id',
         'tecnico_id',
+        'equipamento_id',
         'protocolo',
         'nome',
         'setor',
@@ -57,6 +58,11 @@ class Chamado extends Model
     public function tecnico()
     {
         return $this->belongsTo(User::class, 'tecnico_id');
+    }
+
+    public function equipamento()
+    {
+        return $this->belongsTo(Equipamento::class);
     }
 
     /** Até quando o chamado deveria ser resolvido. */

@@ -47,6 +47,11 @@
                 <dt>Responsável</dt>
                 <dd>{{ $chamado->tecnico->name ?? 'Aguardando atribuição' }}</dd>
 
+                @if ($chamado->equipamento)
+                    <dt>Equipamento</dt>
+                    <dd>{{ $chamado->equipamento->descricao }} · patrimônio {{ $chamado->equipamento->patrimonio }}</dd>
+                @endif
+
                 @if ($chamado->resolvido_em)
                     <dt>Resolvido em</dt>
                     <dd>{{ $chamado->resolvido_em->format('d/m/Y H:i') }}</dd>

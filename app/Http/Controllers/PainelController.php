@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Chamado;
+use App\Models\Equipamento;
+use App\Models\RespostaPronta;
 use App\Models\User;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +36,12 @@ class PainelController extends Controller
         'baixa' => 'Baixa',
     ];
 
+    /** Chamados por página na tabela do painel. */
+    public const POR_PAGINA = 20;
+
+    /** Colunas da tabela que ordenam ao clicar no cabeçalho. */
+    public const COLUNAS = ['id', 'protocolo', 'servidor', 'problema', 'urgencia', 'status', 'responsavel', 'aberto'];
+
     private function tecnicos()
     {
         return User::where('perfil', 'ti')->orderBy('name')->get(['id', 'name']);
@@ -41,7 +49,12 @@ class PainelController extends Controller
 
     public function index(Request $request)
     {
-        $chamados = $this->consultaFiltrada($request)->get();
+        $consulta = $this->consultaFiltrada($request);
+
+        // Indicadores e gráficos usam todos os chamados do filtro (só as colunas necessárias);
+        // a tabela mostra uma página por vez
+        $todos = (clone $consulta)->get(['id', 'tipo', 'urgencia', 'status', 'tecnico_id', 'created_at', 'resolvido_em']);
+        $chamados = $consulta->paginate(self::POR_PAGINA)->withQueryString();
 
         $contagem = Chamado::selectRaw('status, count(*) as total')
             ->groupBy('status')
@@ -54,9 +67,9 @@ class PainelController extends Controller
             'abertos'       => $contagem['aberto'] ?? 0,
             'emAtendimento' => $contagem['em_atendimento'] ?? 0,
             'resolvidos'    => $contagem['resolvido'] ?? 0,
-            'indicadores'   => $this->indicadores($chamados),
+            'indicadores'   => $this->indicadores($todos),
             'graficos'      => $this->graficos(
-                $chamados,
+                $todos,
                 $this->dataDoFiltro($request, 'de'),
                 $this->dataDoFiltro($request, 'ate'),
             ),
@@ -75,7 +88,7 @@ class PainelController extends Controller
 
             fputcsv($saida, [
                 'Protocolo', 'Aberto em', 'Servidor', 'Secretaria/setor', 'Local', 'Telefone',
-                'Tipo', 'Urgência', 'Status', 'Responsável', 'Prazo', 'Resolvido em',
+                'Tipo', 'Patrimônio', 'Equipamento', 'Urgência', 'Status', 'Responsável', 'Prazo', 'Resolvido em',
                 'Tempo de resolução', 'Situação do prazo', 'Descrição',
             ], ';');
 
@@ -88,6 +101,8 @@ class PainelController extends Controller
                     $c->local,
                     $c->telefone,
                     self::TIPOS[$c->tipo] ?? $c->tipo,
+                    $c->equipamento->patrimonio ?? '',
+                    $c->equipamento->descricao ?? '',
                     self::URGENCIAS[$c->urgencia] ?? $c->urgencia,
                     self::STATUS[$c->status] ?? $c->status,
                     $c->tecnico->name ?? 'Sem responsável',
@@ -121,7 +136,7 @@ class PainelController extends Controller
     /** Chamados com os filtros e a ordem escolhidos na tela (usado no painel e nas exportações). */
     private function consultaFiltrada(Request $request): Builder
     {
-        $query = Chamado::with('tecnico');
+        $query = Chamado::with(['tecnico', 'equipamento']);
 
         $status = $request->query('status');
 
@@ -162,17 +177,59 @@ class PainelController extends Controller
             $query->whereDate('created_at', '<=', $ate);
         }
 
-        // Padrão: mais recentes primeiro
-        match ($request->query('ordem')) {
-            'antigos'    => $query->oldest()->orderBy('id'),
-            'prioridade' => $query
-                ->orderByRaw("status = 'resolvido'")
-                ->orderByRaw("FIELD(urgencia, 'alta', 'media', 'baixa')")
-                ->latest(),
-            default      => $query->latest()->orderByDesc('id'),
-        };
+        // Clique no cabeçalho da tabela (?coluna=urgencia&direcao=desc) tem prioridade sobre o campo "Ordem"
+        [$coluna, $direcao] = self::ordemDaTabela($request);
+
+        if ($coluna !== null) {
+            $this->ordenarPorColuna($query, $coluna, $direcao);
+        } else {
+            // Padrão: mais recentes primeiro
+            match ($request->query('ordem')) {
+                'antigos'    => $query->oldest()->orderBy('id'),
+                'prioridade' => $query
+                    ->orderByRaw("status = 'resolvido'")
+                    ->orderByRaw("FIELD(urgencia, 'alta', 'media', 'baixa')")
+                    ->latest(),
+                default      => $query->latest()->orderByDesc('id'),
+            };
+        }
 
         return $query;
+    }
+
+    /** Coluna e direção escolhidas no cabeçalho, ou [null, null] se nenhuma (ou inválida). */
+    public static function ordemDaTabela(Request $request): array
+    {
+        $coluna = $request->query('coluna');
+
+        if (! is_string($coluna) || ! in_array($coluna, self::COLUNAS, true)) {
+            return [null, null];
+        }
+
+        return [$coluna, $request->query('direcao') === 'asc' ? 'asc' : 'desc'];
+    }
+
+    private function ordenarPorColuna(Builder $query, string $coluna, string $direcao): void
+    {
+        match ($coluna) {
+            'id'          => $query->orderBy('id', $direcao),
+            'protocolo'   => $query->orderBy('protocolo', $direcao),
+            'servidor'    => $query->orderBy('nome', $direcao),
+            'problema'    => $query->orderBy('tipo', $direcao),
+            // Urgência e status pela ordem de importância, não pela ordem alfabética
+            'urgencia'    => $query->orderByRaw("CASE urgencia WHEN 'baixa' THEN 1 WHEN 'media' THEN 2 ELSE 3 END {$direcao}"),
+            'status'      => $query->orderByRaw("CASE status WHEN 'aberto' THEN 1 WHEN 'em_atendimento' THEN 2 ELSE 3 END {$direcao}"),
+            // Sem responsável sempre no fim
+            'responsavel' => $query
+                ->orderByRaw('tecnico_id IS NULL')
+                ->orderBy(User::select('name')->whereColumn('users.id', 'chamados.tecnico_id'), $direcao),
+            'aberto'      => $query->orderBy('created_at', $direcao),
+        };
+
+        // Desempate estável entre páginas
+        if ($coluna !== 'id') {
+            $query->orderBy('id', $direcao);
+        }
     }
 
     /** Prazo e tempo de atendimento dos chamados filtrados. */
@@ -306,12 +363,60 @@ class PainelController extends Controller
 
     public function show(Chamado $chamado)
     {
-        $chamado->load('historicos.user', 'tecnico');
+        $chamado->load('historicos.user', 'tecnico', 'equipamento');
+
+        // Respostas prontas do mesmo tipo do problema aparecem primeiro
+        $respostas = RespostaPronta::orderBy('titulo')->get();
 
         return view('painel.show', [
-            'chamado'  => $chamado,
-            'tecnicos' => $this->tecnicos(),
+            'chamado'               => $chamado,
+            'tecnicos'              => $this->tecnicos(),
+            'respostasDoTipo'       => $respostas->where('tipo', $chamado->tipo)->values(),
+            'respostasGerais'       => $respostas->where('tipo', '!==', $chamado->tipo)->values(),
+            'equipamentos'          => Equipamento::where('ativo', true)->orderBy('patrimonio')->get(['patrimonio', 'descricao', 'setor']),
+            'chamadosDoEquipamento' => $chamado->equipamento_id
+                ? Chamado::where('equipamento_id', $chamado->equipamento_id)->count()
+                : 0,
         ]);
+    }
+
+    /** Liga o chamado a um equipamento pelo número de patrimônio (em branco = desliga). */
+    public function vincularEquipamento(Request $request, Chamado $chamado)
+    {
+        $dados = $request->validate([
+            'patrimonio' => 'nullable|string|max:30',
+        ], [
+            'max' => 'O número de patrimônio deve ter no máximo :max caracteres.',
+        ]);
+
+        $patrimonio = trim($dados['patrimonio'] ?? '');
+        $equipamento = null;
+
+        if ($patrimonio !== '') {
+            $equipamento = Equipamento::where('patrimonio', $patrimonio)->first();
+
+            if (! $equipamento) {
+                return back()
+                    ->withErrors(['patrimonio' => "Patrimônio {$patrimonio} não está cadastrado. Cadastre em Equipamentos primeiro."])
+                    ->withInput();
+            }
+        }
+
+        if ((int) $chamado->equipamento_id === (int) $equipamento?->id) {
+            return back();
+        }
+
+        $chamado->update(['equipamento_id' => $equipamento?->id]);
+
+        $chamado->historicos()->create([
+            'user_id'  => $request->user()->id,
+            'tipo'     => 'equipamento',
+            'mensagem' => $equipamento
+                ? 'Equipamento vinculado: ' . $equipamento->rotulo() . '.'
+                : 'Equipamento desvinculado do chamado.',
+        ]);
+
+        return back()->with('sucesso', 'Equipamento do chamado atualizado.');
     }
 
     public function responder(Request $request, Chamado $chamado)

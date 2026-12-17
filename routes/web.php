@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ChamadoController;
+use App\Http\Controllers\EquipamentoController;
+use App\Http\Controllers\RespostaProntaController;
 use App\Http\Controllers\PainelController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\PerfilMiddleware;
@@ -39,10 +41,25 @@ Route::middleware('auth')->group(function () {
         Route::get('/ti', [PainelController::class, 'index'])->name('painel.index');
         Route::get('/ti/relatorio', [PainelController::class, 'relatorio'])->name('painel.relatorio');
         Route::get('/ti/relatorio.csv', [PainelController::class, 'exportarCsv'])->name('painel.csv');
+        // Antes de /ti/chamados/{chamado}, para "novo" não ser lido como id
+        Route::get('/ti/chamados/novo', [ChamadoController::class, 'createTi'])->name('painel.create');
+        Route::post('/ti/chamados', [ChamadoController::class, 'storeTi'])->name('painel.store');
         Route::get('/ti/chamados/{chamado}', [PainelController::class, 'show'])->name('painel.show');
         Route::post('/ti/chamados/{chamado}/respostas', [PainelController::class, 'responder'])->name('painel.responder');
         Route::patch('/ti/chamados/{chamado}/status', [PainelController::class, 'atualizarStatus'])->name('painel.status');
         Route::patch('/ti/chamados/{chamado}/responsavel', [PainelController::class, 'atribuir'])->name('painel.responsavel');
+        Route::patch('/ti/chamados/{chamado}/equipamento', [PainelController::class, 'vincularEquipamento'])->name('painel.equipamento');
+
+        // Inventário (sem excluir: equipamento fora de uso é desativado, para manter o histórico)
+        Route::resource('ti/equipamentos', EquipamentoController::class)
+            ->except('destroy')
+            ->names('equipamentos')
+            ->parameters(['equipamentos' => 'equipamento']);
+
+        Route::resource('ti/respostas-prontas', RespostaProntaController::class)
+            ->except('show')
+            ->names('respostas')
+            ->parameters(['respostas-prontas' => 'resposta']);
     });
 });
 
