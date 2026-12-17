@@ -81,14 +81,14 @@
 
         <div class="toolbar-acoes">
             <button type="submit">Filtrar</button>
-            @if (request()->hasAny(['busca', 'status', 'responsavel', 'de', 'ate', 'ordem']))
+            @if (request()->hasAny(['busca', 'status', 'responsavel', 'de', 'ate', 'ordem', 'coluna']))
                 <a href="{{ route('painel.index') }}" class="limpar">Limpar</a>
             @endif
         </div>
     </form>
 
     <div class="exportar">
-        <span>{{ $chamados->count() }} {{ $chamados->count() === 1 ? 'chamado' : 'chamados' }} na lista</span>
+        <span>{{ $chamados->total() }} {{ $chamados->total() === 1 ? 'chamado' : 'chamados' }} na lista</span>
         <a href="{{ route('painel.csv', request()->query()) }}" class="btn btn-secundario">Exportar planilha (CSV)</a>
         <a href="{{ route('painel.relatorio', request()->query()) }}" class="btn btn-secundario" target="_blank">Relatório para PDF</a>
     </div>
@@ -96,29 +96,46 @@
     @include('painel._graficos')
 
     <div class="table-wrap">
-        <table data-ordenavel>
+        @php
+            // Cabeçalhos que ordenam a tabela (no servidor, valendo para todas as páginas).
+            // 1º clique: a direção mais útil da coluna; clicar de novo inverte.
+            $colunas = [
+                'id'          => ['ID', 'desc'],
+                'protocolo'   => ['Protocolo', 'asc'],
+                'servidor'    => ['Servidor', 'asc'],
+                'problema'    => ['Problema', 'asc'],
+                'urgencia'    => ['Urgência', 'desc'],
+                'status'      => ['Status', 'asc'],
+                'responsavel' => ['Responsável', 'asc'],
+                'aberto'      => ['Aberto em / prazo', 'desc'],
+            ];
+
+            [$colunaAtual, $direcaoAtual] = \App\Http\Controllers\PainelController::ordemDaTabela(request());
+
+            // Sem clique no cabeçalho, a seta segue o campo "Ordem" dos filtros
+            if ($colunaAtual === null && request('ordem') !== 'prioridade') {
+                [$colunaAtual, $direcaoAtual] = ['aberto', request('ordem') === 'antigos' ? 'asc' : 'desc'];
+            }
+        @endphp
+
+        <table>
             <thead>
                 <tr>
-                    <th><button type="button" data-coluna="protocolo" data-primeira="asc">Protocolo</button></th>
-                    <th><button type="button" data-coluna="servidor" data-primeira="asc">Servidor</button></th>
-                    <th><button type="button" data-coluna="problema" data-primeira="asc">Problema</button></th>
-                    <th><button type="button" data-coluna="urgencia" data-tipo="numero" data-primeira="desc">Urgência</button></th>
-                    <th><button type="button" data-coluna="status" data-tipo="numero" data-primeira="asc">Status</button></th>
-                    <th><button type="button" data-coluna="responsavel" data-primeira="asc">Responsável</button></th>
-                    <th><button type="button" data-coluna="aberto" data-tipo="numero" data-primeira="desc">Aberto em / prazo</button></th>
+                    @foreach ($colunas as $coluna => [$rotulo, $primeira])
+                        @php
+                            $ativa = $coluna === $colunaAtual;
+                            $proxima = $ativa ? ($direcaoAtual === 'asc' ? 'desc' : 'asc') : $primeira;
+                        @endphp
+                        <th @class(['col-id' => $coluna === 'id']) @if ($ativa) aria-sort="{{ $direcaoAtual === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                            <a href="{{ request()->fullUrlWithQuery(['coluna' => $coluna, 'direcao' => $proxima, 'page' => null]) }}" class="ordenar">{{ $rotulo }}</a>
+                        </th>
+                    @endforeach
                 </tr>
             </thead>
             <tbody>
                 @forelse ($chamados as $chamado)
-                    {{-- Valores usados para ordenar pelo cabeçalho (public/js/ordenar-tabela.js) --}}
-                    <tr @class(['linha-atrasada' => $chamado->atrasado()])
-                        data-protocolo="{{ $chamado->protocolo }}"
-                        data-servidor="{{ $chamado->nome }}"
-                        data-problema="{{ $chamado->tipo }}"
-                        data-urgencia="{{ ['baixa' => 1, 'media' => 2, 'alta' => 3][$chamado->urgencia] ?? 0 }}"
-                        data-status="{{ ['aberto' => 1, 'em_atendimento' => 2, 'resolvido' => 3][$chamado->status] ?? 0 }}"
-                        data-responsavel="{{ $chamado->tecnico?->name }}"
-                        data-aberto="{{ $chamado->created_at?->timestamp }}">
+                    <tr @class(['linha-atrasada' => $chamado->atrasado()])>
+                        <td class="col-id">#{{ $chamado->id }}</td>
                         <td>
                             <a href="{{ route('painel.show', $chamado) }}">{{ $chamado->protocolo }}</a>
                         </td>
@@ -129,6 +146,9 @@
                         <td>
                             <strong>{{ ucfirst($chamado->tipo) }}</strong><br>
                             <small>{{ \Illuminate\Support\Str::limit($chamado->descricao, 80) }}</small>
+                            @if ($chamado->equipamento)
+                                <a href="{{ route('equipamentos.show', $chamado->equipamento) }}" class="patrimonio">{{ $chamado->equipamento->patrimonio }}</a>
+                            @endif
                         </td>
                         <td>
                             <span class="badge urgencia-{{ $chamado->urgencia }}">{{ ucfirst($chamado->urgencia) }}</span>
@@ -164,12 +184,12 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="vazio">Nenhum chamado encontrado.</td>
+                        <td colspan="8" class="vazio">Nenhum chamado encontrado.</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
 
-    <script src="{{ asset('js/ordenar-tabela.js') }}" defer></script>
+    @include('partials._paginacao', ['paginador' => $chamados])
 @endsection

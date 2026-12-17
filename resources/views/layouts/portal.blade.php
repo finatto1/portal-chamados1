@@ -31,7 +31,10 @@
 
                 <nav>
                     @if (auth()->user()->perfil === 'ti')
-                        <a href="{{ route('painel.index') }}" @class(['ativo' => request()->routeIs('painel.*')])>Painel</a>
+                        <a href="{{ route('painel.index') }}" @class(['ativo' => request()->routeIs('painel.*') && ! request()->routeIs('painel.create')])>Painel</a>
+                        <a href="{{ route('painel.create') }}" @class(['ativo' => request()->routeIs('painel.create')])>Novo chamado</a>
+                        <a href="{{ route('equipamentos.index') }}" @class(['ativo' => request()->routeIs('equipamentos.*')])>Equipamentos</a>
+                        <a href="{{ route('respostas.index') }}" @class(['ativo' => request()->routeIs('respostas.*')])>Respostas prontas</a>
                     @else
                         <a href="{{ route('chamados.create') }}" @class(['ativo' => request()->routeIs('chamados.create', 'chamados.show')])>Novo chamado</a>
                         <a href="{{ route('chamados.meus') }}" @class(['ativo' => request()->routeIs('chamados.meus', 'chamados.consultar')])>Meus chamados</a>

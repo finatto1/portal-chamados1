@@ -22,6 +22,11 @@
             <dt>Tipo / Urgência</dt>
             <dd>{{ ucfirst($chamado->tipo) }} · {{ ucfirst($chamado->urgencia) }}</dd>
 
+            @if ($chamado->equipamento)
+                <dt>Equipamento</dt>
+                <dd>{{ $chamado->equipamento->descricao }} · patrimônio {{ $chamado->equipamento->patrimonio }}</dd>
+            @endif
+
             <dt>Descrição</dt>
             <dd>{{ $chamado->descricao }}</dd>
 
